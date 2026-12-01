@@ -1,1 +1,84 @@
+name: Inject SFH Scripts with FFDec
 
+on:
+  workflow_dispatch:
+    inputs:
+      scripts_dir:
+        description: "Carpeta con tus scripts .as limpios"
+        required: true
+        default: "scripts_mod"
+      base_swf:
+        description: "Ruta al SWF original en la raíz"
+        required: true
+        default: "sfh.swf"
+
+jobs:
+  inject:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install JPEXS FFDec
+        run: |
+          mkdir -p ~/ffdec dist
+          FFDEC_URL=$(curl -sSL "https://api.github.com/repos/jindrapetrik/jpexs-decompiler/releases/latest" \
+            | grep -oE '"browser_download_url":\s*"[^"]+ffdec_[^"]+\.zip"' \
+            | head -n 1 \
+            | cut -d '"' -f 4)
+
+          if [ -z "$FFDEC_URL" ]; then
+            echo "No se pudo obtener la URL del release de FFDec"
+            exit 1
+          fi
+
+          echo "Descargando $FFDEC_URL ..."
+          curl -fSL -o ~/ffdec/ffdec.zip "$FFDEC_URL"
+          unzip -q ~/ffdec/ffdec.zip -d ~/ffdec
+          ls -lh ~/ffdec/ffdec.jar
+
+      - name: Inject ActionScript files into SWF
+        run: |
+          BASE_SWF="${{ github.event.inputs.base_swf }}"
+          SCRIPTS_DIR="${{ github.event.inputs.scripts_dir }}"
+          OUT_SWF="dist/sfh_injected.swf"
+
+          if [ ! -f "$BASE_SWF" ]; then
+            echo "No se encontró el SWF base en: $BASE_SWF"
+            ls -la
+            exit 1
+          fi
+
+          if [ ! -d "$SCRIPTS_DIR" ]; then
+            echo "No existe la carpeta: $SCRIPTS_DIR"
+            ls -la
+            exit 1
+          fi
+
+          cp "$BASE_SWF" "$OUT_SWF"
+
+          count=0
+          while IFS= read -r -d '' as_file; do
+            rel_path="${as_file#"$SCRIPTS_DIR"/}"
+            class_name="${rel_path%.as}"
+            class_name="${class_name//\//.}"
+
+            echo "Inyectando $class_name desde $as_file ..."
+            java -jar ~/ffdec/ffdec.jar -replace "$OUT_SWF" "$OUT_SWF" "$class_name" "$as_file"
+            count=$((count + 1))
+          done < <(find "$SCRIPTS_DIR" -type f -name "*.as" -print0 | sort -z)
+
+          echo "Total de scripts procesados: $count"
+          ls -lh "$OUT_SWF"
+
+      - name: Upload injected SWF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sfh-injected-swf
+          path: dist/sfh_injected.swf
