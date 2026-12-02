@@ -305,7 +305,10 @@ package
          }
          else
          {
-            this.wallClearRect.setTo(0, 0, this.wall.width, this.wall.height);
+            this.wallClearRect.x = 0;
+            this.wallClearRect.y = 0;
+            this.wallClearRect.width = this.wall.width;
+            this.wallClearRect.height = this.wall.height;
          }
          this.wall.fillRect(this.wallClearRect, 0);
          try
