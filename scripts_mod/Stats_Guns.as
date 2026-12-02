@@ -78,8 +78,8 @@ package
          pShotSound:*,
          pHitSound:*,
          pCls:*,
-         pParams:Array,
-         pExtra:Object,
+         pParams:*,
+         pExtra:*,
          pDesc:String
       ) : void
       {
@@ -113,23 +113,56 @@ package
          _loc1_.shotSound = pShotSound;
          _loc1_.hitSound = pHitSound;
          _loc1_.cls = pCls;
-         _loc1_.params = pParams ? pParams : [];
-         _loc1_.extra = pExtra ? pExtra : {};
+         _loc1_.params = (pParams is Array) ? pParams : [];
+         _loc1_.extra = (pExtra != null) ? pExtra : {};
          _loc1_.desc = pDesc || "";
-         _loc1_.cost = (pCostOverride > 0) ? pCostOverride : ((Stats_Classes && Stats_Classes.getItemCost != null) ? int(Stats_Classes.getItemCost(pLvlReq)) : 0);
 
-         if(gunOb && pId)
+         var _computedCost:int = 0;
+         if(pCostOverride > 0)
+         {
+            _computedCost = pCostOverride;
+         }
+         else if(Stats_Classes && Stats_Classes.getItemCost != null)
+         {
+            try
+            {
+               _computedCost = int(Stats_Classes.getItemCost(pLvlReq));
+            }
+            catch(e:Error)
+            {
+               _computedCost = 0;
+            }
+         }
+         _loc1_.cost = _computedCost;
+
+         if(!(gunOb is Object) || gunOb == null)
+         {
+            gunOb = {};
+         }
+         if(pId)
          {
             gunOb[pId] = _loc1_;
          }
-         if(gunAr)
+
+         if(!(gunAr is Array))
          {
-            gunAr.push(_loc1_);
+            gunAr = [];
          }
-         if(classAr && pType < classAr.length && classAr[pType])
+         gunAr.push(_loc1_);
+
+         if(!(classAr is Array))
          {
-            classAr[pType].push(_loc1_);
+            classAr = [];
          }
+         while(classAr.length <= pType)
+         {
+            classAr.push([]);
+         }
+         if(!(classAr[pType] is Array))
+         {
+            classAr[pType] = [];
+         }
+         (classAr[pType] as Array).push(_loc1_);
 
          onGunRegistered(_loc1_, pType);
       }
@@ -210,7 +243,7 @@ package
 
          registerGun(4, "M3", "", "Defriender", "Shotgun", 0, 1, 12, 10, 0.3, 0, 0, 4, 3, 34, 9, false, 0.5, 10, 0, "smoke", "bulletspark", "shotgun", "shotgun", "shotgun", "shotgun", "shotgun", S_shotgunFire, null, Bullet_Line_Basic, _loc2_, {"vision": 0.3, "extraShots": 4}, "");
          registerGun(4, "Riot", "", "", "Shield", 0, 2, 0, 3, 0, 0, 0, 0, 0, 0, 0, false, 1, 6, 0, "smoke", "bulletspark", "pistol", "rocket", "shield", "shield", "shield", null, null, Bullet_Line_Basic, _loc2_, {"reflect": 0.1, "reduce": 0.2, "useSecondary": true, "halfAim": true}, "");
-         registerGun(4, "AA 12", "", "", "Shotgun", 0, 6, 10, 0.3, 0, 0, 8, 3, 28, 9, true, 0.25, 10, 0, "smoke", "bulletspark", "shotgun", "shotgun", "shotgun", "shotgun", "rifle", S_autoshotgunFire, null, Bullet_Line_Basic, _loc2_, {"vision": 0.3, "extraShots": 4}, "");
+         registerGun(4, "AA 12", "", "", "Shotgun", 0, 6, 10, 10, 0.3, 0, 0, 8, 3, 28, 9, true, 0.25, 10, 0, "smoke", "bulletspark", "shotgun", "shotgun", "shotgun", "shotgun", "rifle", S_autoshotgunFire, null, Bullet_Line_Basic, _loc2_, {"vision": 0.3, "extraShots": 4}, "");
          registerGun(4, "Police", "", "", "Shield", 0, 8, 0, 3, 0, 0, 0, 0, 0, 0, 0, false, 1, 6, 0, "smoke", "bulletspark", "pistol", "rocket", "shield", "shield", "shield", null, null, Bullet_Line_Basic, _loc2_, {"reflect": 0.05, "reduce": 0.3, "useSecondary": true, "halfAim": true}, "");
          registerGun(4, "SPAS 12", "", "", "Shotgun", 0, 11, 15, 10, 0.3, 0, 0, 7, 3, 40, 9, false, 0.5, 10, 0, "smoke", "bulletspark", "shotgun", "shotgun", "shotgun", "shotgun", "shotgun", S_shotgunFire, null, Bullet_Line_Basic, _loc2_, {"vision": 0.3, "extraShots": 4}, "");
          registerGun(4, "Blast", "", "", "Shield", 0, 14, 0, 3, 0, 0, 0, 0, 0, 0, 0, false, 1, 6, 0, "smoke", "bulletspark", "pistol", "rocket", "shield", "shield", "shield", null, null, Bullet_Line_Basic, _loc2_, {"reflect": 0, "reduce": 0.25, "useSecondary": true, "halfAim": true, "resist": 0.3}, "");
@@ -255,22 +288,22 @@ package
 
       public static function getGunsByType(param1:uint) : Array
       {
-         if(!classAr || param1 >= classAr.length || !classAr[param1])
+         if(!(classAr is Array) || param1 >= classAr.length || !(classAr[param1] is Array))
          {
             return [];
          }
-         return classAr[param1].concat();
+         return (classAr[param1] as Array).concat();
       }
 
       public static function getRandPrimary(param1:Object) : String
       {
          var _loc1_bucket:uint = (param1 && param1.soldier != null) ? uint(param1.soldier) : 1;
-         if(!classAr || _loc1_bucket >= classAr.length || !classAr[_loc1_bucket] || classAr[_loc1_bucket].length == 0 || !UT || UT.rand == null || UT.irand == null)
+         if(!(classAr is Array) || _loc1_bucket >= classAr.length || !(classAr[_loc1_bucket] is Array) || (classAr[_loc1_bucket] as Array).length == 0 || !UT || UT.rand == null || UT.irand == null)
          {
             return "none";
          }
 
-         var _loc2_:Array = classAr[_loc1_bucket];
+         var _loc2_:Array = classAr[_loc1_bucket] as Array;
          var _loc3_:Number = (param1 && param1.level != null) ? Number(param1.level) : 1;
          var _loc4_:int = int(_loc3_ * Number(UT.rand(0.7, 1)) + int(UT.irand(-8, 4)));
          if(_loc4_ < 1)
@@ -289,12 +322,12 @@ package
 
       public static function getRandSecondary(param1:Object) : String
       {
-         if(!classAr || !classAr[0] || classAr[0].length == 0 || !UT || UT.rand == null || UT.irand == null)
+         if(!(classAr is Array) || classAr.length == 0 || !(classAr[0] is Array) || (classAr[0] as Array).length == 0 || !UT || UT.rand == null || UT.irand == null)
          {
             return "none";
          }
 
-         var _loc2_:Array = classAr[0];
+         var _loc2_:Array = classAr[0] as Array;
          var _loc3_:Number = (param1 && param1.level != null) ? Number(param1.level) : 1;
          var _loc4_:int = int(_loc3_ * Number(UT.rand(0.7, 1.1)) + int(UT.irand(-8, 4)));
          if(_loc4_ < 1)
@@ -313,12 +346,12 @@ package
 
       public static function checkWeapMedal() : void
       {
-         if(!SD || !classAr || SD.selClass == null || uint(SD.selClass) >= classAr.length || !classAr[uint(SD.selClass)] || !SD.unlocks)
+         if(!SD || !(classAr is Array) || SD.selClass == null || uint(SD.selClass) >= classAr.length || !(classAr[uint(SD.selClass)] is Array) || !(SD.unlocks is Array))
          {
             return;
          }
 
-         var _loc1_:Array = classAr[uint(SD.selClass)];
+         var _loc1_:Array = classAr[uint(SD.selClass)] as Array;
          var _loc2_:uint = 0;
          var _loc2_len:uint = _loc1_.length;
          while(_loc2_ < _loc2_len)

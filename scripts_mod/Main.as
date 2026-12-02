@@ -16,9 +16,9 @@ package
       public static var SPONSORSITE:Boolean;
       public static var DEBUGMODE:Boolean;
       public static var NOPLAY:Boolean;
-      public static var WIDTH:uint;
-      public static var HEIGHT:uint;
-      public static var VERSION:String;
+      public static var WIDTH:uint = 800;
+      public static var HEIGHT:uint = 600;
+      public static var VERSION:String = "1.1";
       public static var NEWS:String;
       public static var curClass:*;
 
@@ -41,21 +41,43 @@ package
       {
       }
 
+      private function safeInitCall(pLabel:String, pFn:Function) : void
+      {
+         if(pFn == null)
+         {
+            return;
+         }
+         try
+         {
+            pFn();
+         }
+         catch(e:Error)
+         {
+            trace("[Main.Init] Error en " + pLabel + ":", e.getStackTrace ? e.getStackTrace() : e);
+         }
+      }
+
       private function Init(param1:Event) : void
       {
          var _loc2_:ContextMenu = null;
          if(!Main.DEBUGMODE)
          {
-            _loc2_ = new ContextMenu();
-            _loc2_.builtInItems.forwardAndBack = false;
-            _loc2_.builtInItems.loop = false;
-            _loc2_.builtInItems.play = false;
-            _loc2_.builtInItems.print = false;
-            _loc2_.builtInItems.quality = false;
-            _loc2_.builtInItems.rewind = false;
-            _loc2_.builtInItems.save = false;
-            _loc2_.builtInItems.zoom = false;
-            contextMenu = _loc2_;
+            try
+            {
+               _loc2_ = new ContextMenu();
+               _loc2_.builtInItems.forwardAndBack = false;
+               _loc2_.builtInItems.loop = false;
+               _loc2_.builtInItems.play = false;
+               _loc2_.builtInItems.print = false;
+               _loc2_.builtInItems.quality = false;
+               _loc2_.builtInItems.rewind = false;
+               _loc2_.builtInItems.save = false;
+               _loc2_.builtInItems.zoom = false;
+               contextMenu = _loc2_;
+            }
+            catch(e:Error)
+            {
+            }
          }
 
          if(!this.added)
@@ -75,19 +97,19 @@ package
                stage.addEventListener(KeyboardEvent.KEY_UP, this.KeyUp, false, 0, true);
                stage.addEventListener(Event.ACTIVATE, this.flashActivate, false, 0, true);
                stage.addEventListener(Event.DEACTIVATE, this.flashDeactivate, false, 0, true);
-               stage.addEventListener(MouseEvent.MOUSE_WHEEL, this.MouseWheel);
+               stage.addEventListener(MouseEvent.MOUSE_WHEEL, this.MouseWheel, false, 0, true);
             }
 
-            if(SD && SD.Init != null) { SD.Init(); }
-            if(SH && SH.Init != null) { SH.Init(); }
-            if(Stats_Classes && Stats_Classes.Init != null) { Stats_Classes.Init(); }
-            if(Stats_Guns && Stats_Guns.Init != null) { Stats_Guns.Init(); }
-            if(Stats_Maps && Stats_Maps.Init != null) { Stats_Maps.Init(); }
-            if(Stats_Skills && Stats_Skills.Init != null) { Stats_Skills.Init(); }
-            if(Stats_Streaks && Stats_Streaks.Init != null) { Stats_Streaks.Init(); }
-            if(Stats_Misc && Stats_Misc.Init != null) { Stats_Misc.Init(); }
-            if(MatchSettings && MatchSettings.Init != null) { MatchSettings.Init(); }
-            if(Stats_Achievements && Stats_Achievements.Init != null) { Stats_Achievements.Init(); }
+            if(SD && SD.Init != null) { this.safeInitCall("SD.Init", SD.Init); }
+            if(SH && SH.Init != null) { this.safeInitCall("SH.Init", SH.Init); }
+            if(Stats_Classes && Stats_Classes.Init != null) { this.safeInitCall("Stats_Classes.Init", Stats_Classes.Init); }
+            if(Stats_Guns && Stats_Guns.Init != null) { this.safeInitCall("Stats_Guns.Init", Stats_Guns.Init); }
+            if(Stats_Maps && Stats_Maps.Init != null) { this.safeInitCall("Stats_Maps.Init", Stats_Maps.Init); }
+            if(Stats_Skills && Stats_Skills.Init != null) { this.safeInitCall("Stats_Skills.Init", Stats_Skills.Init); }
+            if(Stats_Streaks && Stats_Streaks.Init != null) { this.safeInitCall("Stats_Streaks.Init", Stats_Streaks.Init); }
+            if(Stats_Misc && Stats_Misc.Init != null) { this.safeInitCall("Stats_Misc.Init", Stats_Misc.Init); }
+            if(MatchSettings && MatchSettings.Init != null) { this.safeInitCall("MatchSettings.Init", MatchSettings.Init); }
+            if(Stats_Achievements && Stats_Achievements.Init != null) { this.safeInitCall("Stats_Achievements.Init", Stats_Achievements.Init); }
 
             SPONSORSITE = this.checkUrl(["sky9games.com", "armorgames.com", "notdoppler.com"]);
             if(!SPONSORSITE)
@@ -100,14 +122,31 @@ package
             }
 
             this.startClass(LoaderScreen);
-            if(root && root.loaderInfo && Log && Log.View != null)
+
+            try
             {
-               Log.View(428032, "d31b7d91cc574d63", "4b27af11267f4c8ea81f8eca9f203a", root.loaderInfo);
+               if(root && root.loaderInfo && Log && Log.View != null)
+               {
+                  Log.View(428032, "d31b7d91cc574d63", "4b27af11267f4c8ea81f8eca9f203a", root.loaderInfo);
+               }
             }
-            if(GameVars && GameVars.Load != null)
+            catch(e:Error)
             {
-               GameVars.Load(this.GameVarsLoaded);
+               trace("[Main.Init] Log.View omitido:", e);
             }
+
+            try
+            {
+               if(GameVars && GameVars.Load != null)
+               {
+                  GameVars.Load(this.GameVarsLoaded);
+               }
+            }
+            catch(e:Error)
+            {
+               trace("[Main.Init] GameVars.Load omitido:", e);
+            }
+
             this.onMainInitialized();
          }
       }
@@ -139,11 +178,23 @@ package
          {
             this.startClass(Menu);
          }
-         this.achievement = new Stats_Achievements();
-         addChild(this.achievement);
-         if(Log && Log.Play != null)
+         if(!this.achievement)
          {
-            Log.Play();
+            this.achievement = new Stats_Achievements();
+         }
+         if(this.achievement && !contains(this.achievement))
+         {
+            addChild(this.achievement);
+         }
+         try
+         {
+            if(Log && Log.Play != null)
+            {
+               Log.Play();
+            }
+         }
+         catch(e:Error)
+         {
          }
       }
 
@@ -161,7 +212,11 @@ package
       {
          if(Main.STAGE && SD && UT && UT.getEl != null)
          {
-            Main.STAGE.quality = String(UT.getEl(SD.graphQual, ["low", "medium", "high"]));
+            var _qual:* = UT.getEl(SD.graphQual, ["low", "medium", "high"]);
+            if(_qual != null)
+            {
+               Main.STAGE.quality = String(_qual);
+            }
          }
          this.startClass(Menu);
       }
@@ -170,18 +225,18 @@ package
       {
          if(this.bitHandler && !this.bitHandler.complete)
          {
-            if(this.bitHandler.setup)
+            if(this.bitHandler.setup != null)
             {
                this.bitHandler.setup();
             }
             return;
          }
 
-         if(curClass && curClass.EnterFrame)
+         if(curClass && curClass.EnterFrame != null)
          {
             curClass.EnterFrame();
          }
-         if(SH && SH.EnterFrame)
+         if(SH && SH.EnterFrame != null)
          {
             SH.EnterFrame();
          }
@@ -189,7 +244,7 @@ package
 
       private function MouseDown(param1:MouseEvent) : void
       {
-         if(curClass && curClass.MouseDown)
+         if(curClass && curClass.MouseDown != null)
          {
             curClass.MouseDown();
          }
@@ -197,7 +252,7 @@ package
 
       private function MouseUp(param1:MouseEvent) : void
       {
-         if(curClass && curClass.MouseUp)
+         if(curClass && curClass.MouseUp != null)
          {
             curClass.MouseUp();
          }
@@ -205,7 +260,7 @@ package
 
       private function KeyDown(param1:KeyboardEvent) : void
       {
-         if(curClass && curClass.KeyDown)
+         if(curClass && curClass.KeyDown != null)
          {
             curClass.KeyDown(param1);
          }
@@ -213,7 +268,7 @@ package
 
       private function KeyUp(param1:KeyboardEvent) : void
       {
-         if(curClass && curClass.KeyUp)
+         if(curClass && curClass.KeyUp != null)
          {
             curClass.KeyUp(param1);
          }
@@ -221,7 +276,7 @@ package
 
       private function flashActivate(param1:Event) : void
       {
-         if(curClass && curClass.flashActivate)
+         if(curClass && curClass.flashActivate != null)
          {
             curClass.flashActivate();
          }
@@ -229,7 +284,7 @@ package
 
       private function flashDeactivate(param1:Event) : void
       {
-         if(curClass && curClass.flashDeactivate)
+         if(curClass && curClass.flashDeactivate != null)
          {
             curClass.flashDeactivate();
          }
@@ -237,7 +292,7 @@ package
 
       private function MouseWheel(param1:MouseEvent) : void
       {
-         if(curClass && curClass.MouseWheel)
+         if(curClass && curClass.MouseWheel != null)
          {
             curClass.MouseWheel(param1);
          }
@@ -278,7 +333,7 @@ package
 
       public function checkUrl(param1:Array) : Boolean
       {
-         if(!param1 || !loaderInfo || !loaderInfo.url)
+         if(!(param1 is Array) || !loaderInfo || !loaderInfo.url)
          {
             return false;
          }
