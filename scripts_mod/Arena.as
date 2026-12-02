@@ -243,20 +243,26 @@ package
          var _loc1_map:* = (MatchSettings != null) ? MatchSettings.useMap : null;
          if(_loc1_map)
          {
-            gotoAndStop(_loc1_map.map);
+            try
+            {
+               gotoAndStop(_loc1_map.map);
+            }
+            catch(e:Error)
+            {
+            }
             if(this.game)
             {
                if(this.game.bg1 && this.game.bg1.gotoAndStop != null)
                {
-                  this.game.bg1.gotoAndStop(_loc1_map.bg1);
+                  try { this.game.bg1.gotoAndStop(_loc1_map.bg1); } catch(e:Error) {}
                }
                if(this.game.bg2 && this.game.bg2.gotoAndStop != null)
                {
-                  this.game.bg2.gotoAndStop(_loc1_map.bg2);
+                  try { this.game.bg2.gotoAndStop(_loc1_map.bg2); } catch(e:Error) {}
                }
                if(this.game.bgSky && this.game.bgSky.gotoAndStop != null)
                {
-                  this.game.bgSky.gotoAndStop(_loc1_map.sky);
+                  try { this.game.bgSky.gotoAndStop(_loc1_map.sky); } catch(e:Error) {}
                }
             }
          }
@@ -286,7 +292,13 @@ package
          }
 
          var _loc1_targetFrame:uint = param2 ? uint(this.wallMC.currentFrame + 1) : param1;
-         this.wallMC.gotoAndStop(_loc1_targetFrame);
+         try
+         {
+            this.wallMC.gotoAndStop(_loc1_targetFrame);
+         }
+         catch(e:Error)
+         {
+         }
          if(!this.wallClearRect)
          {
             this.wallClearRect = new Rectangle(0, 0, this.wall.width, this.wall.height);
@@ -296,7 +308,13 @@ package
             this.wallClearRect.setTo(0, 0, this.wall.width, this.wall.height);
          }
          this.wall.fillRect(this.wallClearRect, 0);
-         this.wall.draw(this.wallMC);
+         try
+         {
+            this.wall.draw(this.wallMC);
+         }
+         catch(e:Error)
+         {
+         }
       }
 
       private function collectSceneNodes(pT1Team:uint, pT2Team:uint) : void
@@ -396,9 +414,9 @@ package
          var _loc1_len:uint = this.holdpoints.length;
          while(_loc1_i < _loc1_len)
          {
-            if(this.holdpoints[_loc1_i])
+            if(this.holdpoints[_loc1_i] && UT && UT.getEl != null)
             {
-               this.holdpoints[_loc1_i].letter = UT.getEl(_loc1_i, HOLDPOINT_LETTERS);
+               this.holdpoints[_loc1_i].letter = String(UT.getEl(_loc1_i, HOLDPOINT_LETTERS));
             }
             _loc1_i++;
          }
@@ -503,7 +521,13 @@ package
             var _loc1_w:int = Math.max(1, int(this.wallMC.width));
             var _loc2_h:int = Math.max(1, int(this.wallMC.height));
             this.wall = new BitmapData(_loc1_w, _loc2_h, true, 0);
-            this.wall.draw(this.wallMC);
+            try
+            {
+               this.wall.draw(this.wallMC);
+            }
+            catch(e:Error)
+            {
+            }
             this.wallMC.visible = false;
          }
 
@@ -571,7 +595,7 @@ package
             return;
          }
 
-         var _loc1_:uint = 0;
+         var _loc1_i:uint = 0;
          var _loc1_len:uint = this.lights.length;
          var _loc2_vis:Boolean = (SD != null) ? Boolean(SD.graphLights) : true;
          while(_loc1_i < _loc1_len)
@@ -611,7 +635,7 @@ package
 
       private function updateShake() : void
       {
-         if(!this.shakeX)
+         if(!this.shakeX || !UT || UT.rand == null)
          {
             this.shkOffX = 0;
          }
@@ -625,7 +649,7 @@ package
             }
          }
 
-         if(!this.shakeY)
+         if(!this.shakeY || !UT || UT.rand == null)
          {
             this.shkOffY = 0;
          }
