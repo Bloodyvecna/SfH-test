@@ -1,19 +1,34 @@
 package
 {
    import flash.display.MovieClip;
+   import flash.events.Event;
 
    [Embed(source="/_assets/assets.swf", symbol="symbol1222")]
    public class NodeCtfFlag extends MovieClip
    {
+      public static var onFlagCaptured:Function = null;
+      public static var onFlagReturned:Function = null;
+
       public var rim:MovieClip;
       public var flag:MovieClip;
-      public var id:String;
-      public var team:uint;
+      public var id:String = "";
+      public var team:uint = 0;
       public var unitCaptured:*;
 
       public function NodeCtfFlag()
       {
          super();
+         this.refreshFromName();
+         this.addEventListener(Event.ADDED_TO_STAGE, this.handleAddedToStage, false, 0, true);
+      }
+
+      private function handleAddedToStage(param1:Event) : void
+      {
+         this.refreshFromName();
+      }
+
+      public function refreshFromName() : void
+      {
          var _loc1_:Array = name ? name.split("__") : [];
          this.id = (_loc1_.length > 0 && _loc1_[0] != null) ? String(_loc1_[0]) : "";
          if(this.flag)
@@ -21,15 +36,24 @@ package
             this.flag.visible = true;
          }
          var _parsedTeam:Number = (_loc1_.length > 1 && _loc1_[1] != null) ? Number(_loc1_[1]) : 0;
-         this.team = !isNaN(_parsedTeam) && _parsedTeam >= 0 ? uint(_parsedTeam) : 0;
+         this.team = (!isNaN(_parsedTeam) && _parsedTeam >= 0) ? uint(_parsedTeam) : 0;
       }
 
       public function setTeam(param1:uint) : void
       {
          this.team = param1;
+         var _frame:int = int(param1);
+         if(_frame < 1)
+         {
+            _frame = 1;
+         }
+         if(this.totalFrames > 0 && _frame > this.totalFrames)
+         {
+            _frame = this.totalFrames;
+         }
          try
          {
-            gotoAndStop(param1);
+            gotoAndStop(_frame);
          }
          catch(e:Error)
          {
@@ -53,14 +77,18 @@ package
             return;
          }
 
-         var _actorTeam:uint = (param1.team != null) ? uint(param1.team) : 0;
+         var _rawTeam:Number = (param1.team != null) ? Number(param1.team) : 0;
+         var _actorTeam:uint = (!isNaN(_rawTeam) && _rawTeam >= 0) ? uint(_rawTeam) : 0;
+
          if(_actorTeam == this.team)
          {
             if(param1.hasFlag)
             {
+               var _carriedFlag:* = param1.hasFlag;
                if(param1.human && param1.score)
                {
-                  param1.score.flagCap = uint(param1.score.flagCap) + 1;
+                  var _prevFlagCap:Number = Number(param1.score.flagCap);
+                  param1.score.flagCap = (!isNaN(_prevFlagCap) ? uint(_prevFlagCap) : 0) + 1;
                }
                if(param1.game && param1.game.hud && param1.game.hud.addCustomFeed != null)
                {
@@ -68,15 +96,16 @@ package
                }
                if(param1.pscore != null)
                {
-                  param1.pscore = Number(param1.pscore) + 1;
+                  var _prevPscore:Number = Number(param1.pscore);
+                  param1.pscore = (!isNaN(_prevPscore) ? _prevPscore : 0) + 1;
                }
                if(param1.gun && param1.gun.resetFrame != null)
                {
                   param1.gun.resetFrame();
                }
-               if(param1.hasFlag && param1.hasFlag.reset != null)
+               if(_carriedFlag && _carriedFlag.reset != null)
                {
-                  param1.hasFlag.reset();
+                  _carriedFlag.reset();
                }
                if(param1.game && param1.game.matchSettings && param1.game.matchSettings.updateScores != null)
                {
@@ -85,6 +114,16 @@ package
                if(param1.game && param1.game.playScreenSound != null)
                {
                   param1.game.playScreenSound(S_Skill, param1.x, param1.y);
+               }
+               if(NodeCtfFlag.onFlagCaptured != null)
+               {
+                  try
+                  {
+                     NodeCtfFlag.onFlagCaptured(this, param1, _carriedFlag);
+                  }
+                  catch(e:Error)
+                  {
+                  }
                }
             }
          }
@@ -132,6 +171,7 @@ package
 
       public function reset() : void
       {
+         var _prevCarrier:* = this.unitCaptured;
          if(this.unitCaptured != null)
          {
             this.unitCaptured.hasFlag = null;
@@ -151,6 +191,16 @@ package
             try
             {
                this.rim.play();
+            }
+            catch(e:Error)
+            {
+            }
+         }
+         if(NodeCtfFlag.onFlagReturned != null)
+         {
+            try
+            {
+               NodeCtfFlag.onFlagReturned(this, _prevCarrier);
             }
             catch(e:Error)
             {

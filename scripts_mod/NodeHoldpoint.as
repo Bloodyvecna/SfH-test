@@ -5,6 +5,8 @@ package
    [Embed(source="/_assets/assets.swf", symbol="symbol1240")]
    public class NodeHoldpoint extends MovieClip
    {
+      public static var onHoldpointCaptured:Function = null;
+
       public var flag:MovieClip;
       public var curTeam:uint;
       public var unitCaptured:*;
@@ -24,23 +26,41 @@ package
             this.flag.y = this.flagPos;
          }
 
+         this.applyVisualState();
+      }
+
+      private function safeGotoAndStop(param1:MovieClip, param2:int) : void
+      {
+         if(!param1)
+         {
+            return;
+         }
+         var _targetFrame:int = param2;
+         if(_targetFrame < 1)
+         {
+            _targetFrame = 1;
+         }
+         if(param1.totalFrames > 0 && _targetFrame > param1.totalFrames)
+         {
+            _targetFrame = param1.totalFrames;
+         }
          try
          {
-            gotoAndStop(this.curTeam + 1);
+            param1.gotoAndStop(_targetFrame);
          }
          catch(e:Error)
          {
          }
+      }
 
+      private function applyVisualState() : void
+      {
+         var _frameIndex:int = int(this.curTeam) + 1;
+         this.safeGotoAndStop(this, _frameIndex);
          if(this.flag)
          {
-            try
-            {
-               this.flag.gotoAndStop(this.curTeam + 1);
-            }
-            catch(e:Error)
-            {
-            }
+            this.safeGotoAndStop(this.flag, _frameIndex);
+            this.flag.y = this.flagPos;
          }
       }
 
@@ -51,7 +71,9 @@ package
             return;
          }
 
-         var _actorTeam:uint = (param1.team != null) ? uint(param1.team) : 0;
+         var _rawTeam:Number = (param1.team != null) ? Number(param1.team) : 0;
+         var _actorTeam:uint = (!isNaN(_rawTeam) && _rawTeam >= 0) ? uint(_rawTeam) : 0;
+
          if(_actorTeam == this.curTeam)
          {
             this.flagPos -= this.flagSpd;
@@ -66,23 +88,9 @@ package
             if(this.flagPos >= -10)
             {
                this.curTeam = _actorTeam;
-               try
-               {
-                  gotoAndStop(this.curTeam + 1);
-               }
-               catch(e:Error)
-               {
-               }
-               if(this.flag)
-               {
-                  try
-                  {
-                     this.flag.gotoAndStop(this.curTeam + 1);
-                  }
-                  catch(e:Error)
-                  {
-                  }
-               }
+               this.flagPos = -15;
+               this.applyVisualState();
+
                this.unitCaptured = param1;
                if(param1.game && param1.game.hud && param1.game.hud.addCustomFeed != null)
                {
@@ -90,9 +98,19 @@ package
                }
                if(param1.human && param1.score)
                {
-                  param1.score.domCap = uint(param1.score.domCap) + 1;
+                  var _prevCap:Number = Number(param1.score.domCap);
+                  param1.score.domCap = (!isNaN(_prevCap) ? uint(_prevCap) : 0) + 1;
                }
-               this.flagPos = -15;
+               if(NodeHoldpoint.onHoldpointCaptured != null)
+               {
+                  try
+                  {
+                     NodeHoldpoint.onHoldpointCaptured(this, param1);
+                  }
+                  catch(e:Error)
+                  {
+                  }
+               }
             }
          }
 

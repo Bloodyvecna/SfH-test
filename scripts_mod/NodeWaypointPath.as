@@ -13,7 +13,7 @@ package
          this.nodes = this.path.length;
          this.dist = 0;
 
-         if(!param2 || this.nodes < 2 || !UT || UT.getDist == null)
+         if(!param2 || this.nodes < 2 || (UT == null) || (UT.getDist == null))
          {
             return;
          }
@@ -25,7 +25,11 @@ package
             var _nB:* = param2[this.path.charAt(_loc3_ + 1)];
             if(_nA && _nB)
             {
-               this.dist += Number(UT.getDist(_nA.x, _nA.y, _nB.x, _nB.y));
+               var _segDist:Number = Number(UT.getDist(_nA.x, _nA.y, _nB.x, _nB.y));
+               if(!isNaN(_segDist) && isFinite(_segDist))
+               {
+                  this.dist += _segDist;
+               }
             }
             _loc3_++;
          }

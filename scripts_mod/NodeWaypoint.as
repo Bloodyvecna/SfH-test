@@ -1,16 +1,19 @@
 package
 {
    import flash.display.Sprite;
+   import flash.events.Event;
    import flash.text.TextField;
 
    [Embed(source="/_assets/assets.swf", symbol="symbol1273")]
    public class NodeWaypoint extends Sprite
    {
+      public static var onWaypointInit:Function = null;
+
       public var txt_con:TextField;
       public var txt_id:TextField;
       public var arena:Arena;
-      public var id:String;
-      public var con:String;
+      public var id:String = "";
+      public var con:String = "";
       public var connects:Array;
       public var actionBoxes:Array;
 
@@ -19,7 +22,28 @@ package
          super();
          this.actionBoxes = [];
          this.connects = [];
+         this.refreshFromName();
+         this.addEventListener(Event.ADDED_TO_STAGE, this.handleAddedToStage, false, 0, true);
+         visible = false;
+      }
 
+      private function handleAddedToStage(param1:Event) : void
+      {
+         this.refreshFromName();
+         if(NodeWaypoint.onWaypointInit != null)
+         {
+            try
+            {
+               NodeWaypoint.onWaypointInit(this);
+            }
+            catch(e:Error)
+            {
+            }
+         }
+      }
+
+      public function refreshFromName() : void
+      {
          var _loc1_:Array = name ? name.split("_") : [];
          this.id = (_loc1_.length > 0 && _loc1_[0] != null) ? String(_loc1_[0]) : "";
          this.con = (_loc1_.length > 1 && _loc1_[1] != null) ? String(_loc1_[1]) : "";
@@ -32,8 +56,6 @@ package
          {
             this.txt_con.text = this.con;
          }
-
-         visible = false;
       }
 
       public function setConnectors(param1:Object) : void
@@ -50,7 +72,7 @@ package
          while(_loc2_ < this.con.length)
          {
             var _target:* = param1[this.con.charAt(_loc2_)];
-            if(_target != null)
+            if(_target != null && this.connects.indexOf(_target) == -1)
             {
                this.connects.push(_target);
             }
@@ -114,7 +136,10 @@ package
          {
             this.actionBoxes = [];
          }
-         this.actionBoxes.push(param1);
+         if(this.actionBoxes.indexOf(param1) == -1)
+         {
+            this.actionBoxes.push(param1);
+         }
       }
    }
 }
